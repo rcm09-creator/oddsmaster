@@ -44,7 +44,6 @@
   .tab:hover{border-color:var(--accent);transform:translateY(-1px);}
   .tab.active{background:var(--ink);border-color:var(--ink);color:var(--paper);}
 
-  /* estados */
   .state{padding:3rem 1.5rem;text-align:center;}
   .state .spinner{width:34px;height:34px;border:3px solid var(--line2);border-top-color:var(--accent);border-radius:50%;margin:0 auto 1rem;animation:spin 0.8s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
@@ -53,7 +52,6 @@
   .state.error .msg{color:#8A4B23;}
   .state.error code{font-family:'JetBrains Mono',monospace;background:rgba(0,0,0,0.06);padding:2px 6px;border-radius:5px;font-size:12px;}
 
-  /* grupos */
   .groups-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;}
   @media(max-width:560px){.groups-grid{grid-template-columns:1fr;}}
   .group-card{background:var(--card);border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm);}
@@ -71,7 +69,6 @@
   .gt-logo{width:18px;height:18px;vertical-align:middle;margin-right:7px;border-radius:2px;}
   .gt-pts{font-family:'JetBrains Mono',monospace;font-weight:700;}
 
-  /* artilharia */
   .scorers-panel{background:var(--card);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow-sm);overflow:hidden;max-width:560px;}
   .scorer{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--line);}
   .scorer:first-child{border-top:none;}
@@ -118,11 +115,10 @@
 </div>
 
 <script>
-  // Endpoint da nossa função serverless (esconde a chave da API)
   const API = "/api/wc";
 
   let activeTab = "standings";
-  const cacheData = {}; // guarda o que já foi buscado nesta sessão
+  const cacheData = {};
 
   document.querySelectorAll('.tab').forEach(t => {
     t.addEventListener('click', () => {
@@ -156,23 +152,59 @@
 
   // ---------- TABELA ----------
   function renderStandings(data) {
-    // data[0].league.standings = array de grupos (cada grupo é um array de times)
-    const groups = (data[0] && data[0].league && data[0].league.standings) || [];
+    // A API pode devolver os grupos de duas formas:
+    //  (a) data[0].league.standings = [ [grupo A], [grupo B], ... ]   (formato liga)
+    //  (b) data = [ [grupo A], [grupo B], ... ]                        (formato copa)
+    // Tornamos o código robusto às duas.
+    let groups = [];
+    if (data && data[0] && data[0].league && Array.isArray(data[0].league.standings)) {
+      groups = data[0].league.standings;
+    } else if (Array.isArray(data) && data.length && Array.isArray(data[0])) {
+      groups = data;
+    } else if (Array.isArray(data) && data.length && data[0] && data[0].team) {
+      const byGroup = {};
+      data.forEach(t => {
+        const g = (t.group && (t.group.name || t.group)) || "Grupo";
+        (byGroup[g] = byGroup[g] || []).push(t);
+      });
+      groups = Object.values(byGroup);
+    }
+
     if (!groups.length) {
       document.getElementById('content').innerHTML =
-        `<div class="state"><div class="msg">Ainda não há tabela disponível para esta fase.</div></div>`;
+        `<div class="state"><div class="msg">Ainda não há tabela disponível para esta fase.<br><br>
+        <span style="font-size:12px;color:var(--ink3)">Isso é normal antes da bola rolar ou entre fases. Assim que houver jogos, a tabela aparece sozinha.</span></div></div>`;
       return;
     }
+
+    const getName = (t) => (t.team && t.team.name) || t.name || "—";
+    const getLogo = (t) => (t.team && t.team.logo) || t.logo || "";
+    const getRank = (t, i) => t.rank ?? t.position ?? (i + 1);
+    const getPts = (t) => t.points ?? 0;
+    const getStat = (t, k) => {
+      if (t.all && typeof t.all[k] !== "undefined") return t.all[k];
+      if (t.games && t.games[k] && typeof t.games[k].total !== "undefined") return t.games[k].total;
+      if (typeof t[k] !== "undefined") return t[k];
+      return 0;
+    };
+    const getGroupName = (group) => {
+      for (const t of group) {
+        const g = (t.group && (t.group.name || t.group)) || t.group_name;
+        if (g) return g;
+      }
+      return "Grupo";
+    };
+
     const html = groups.map(group => {
-      const groupName = (group[0] && group[0].group) || "Grupo";
+      const groupName = String(getGroupName(group));
       const rows = group.map((t, i) => {
         const cls = i < 2 ? 'q1' : (i === 2 ? 'q3' : '');
         return `<tr class="${cls}">
-          <td class="gt-pos">${t.rank}</td>
-          <td class="tl"><img class="gt-logo" src="${t.team.logo}" alt="" onerror="this.style.display='none'">${t.team.name}</td>
-          <td>${t.all.played}</td>
-          <td>${t.all.win}</td><td>${t.all.draw}</td><td>${t.all.lose}</td>
-          <td class="gt-pts">${t.points}</td>
+          <td class="gt-pos">${getRank(t, i)}</td>
+          <td class="tl"><img class="gt-logo" src="${getLogo(t)}" alt="" onerror="this.style.display='none'">${getName(t)}</td>
+          <td>${getStat(t, 'played')}</td>
+          <td>${getStat(t, 'win')}</td><td>${getStat(t, 'draw')}</td><td>${getStat(t, 'lose')}</td>
+          <td class="gt-pts">${getPts(t)}</td>
         </tr>`;
       }).join('');
       return `<div class="group-card">
@@ -190,19 +222,24 @@
 
   // ---------- ARTILHARIA ----------
   function renderScorers(data) {
-    const top = data.slice(0, 15);
+    const list = Array.isArray(data) ? data : [];
+    const top = list.slice(0, 15);
     if (!top.length) {
       document.getElementById('content').innerHTML =
-        `<div class="state"><div class="msg">Artilharia ainda não disponível.</div></div>`;
+        `<div class="state"><div class="msg">Artilharia ainda não disponível.<br><br>
+        <span style="font-size:12px;color:var(--ink3)">Aparece assim que os primeiros gols forem registrados na fase atual.</span></div></div>`;
       return;
     }
     const rows = top.map((p, i) => {
-      const goals = (p.statistics[0] && p.statistics[0].goals.total) || 0;
-      const teamName = (p.statistics[0] && p.statistics[0].team.name) || "";
+      const st = (p.statistics && p.statistics[0]) || {};
+      const goals = (st.goals && st.goals.total) || 0;
+      const teamName = (st.team && st.team.name) || "";
+      const pname = (p.player && p.player.name) || "—";
+      const photo = (p.player && p.player.photo) || "";
       return `<div class="scorer">
         <span class="scorer-pos">${i + 1}</span>
-        <img class="scorer-photo" src="${p.player.photo}" alt="" onerror="this.style.visibility='hidden'">
-        <div class="scorer-info"><div class="scorer-name">${p.player.name}</div><div class="scorer-team">${teamName}</div></div>
+        <img class="scorer-photo" src="${photo}" alt="" onerror="this.style.visibility='hidden'">
+        <div class="scorer-info"><div class="scorer-name">${pname}</div><div class="scorer-team">${teamName}</div></div>
         <div class="scorer-goals">${goals}<small> gols</small></div>
       </div>`;
     }).join('');
@@ -211,7 +248,6 @@
 
   // ---------- FASES ----------
   function renderRounds(data) {
-    // data = array de strings: "Group stage", "Round of 32", ...
     const rounds = data || [];
     const traduz = {
       "Group Stage": "Fase de Grupos",
