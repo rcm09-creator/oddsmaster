@@ -1,0 +1,13 @@
+# Configuração do Netlify para o OddsMaster
+# As funções serverless ficam na pasta netlify/functions
+# O site (index.html) é servido da raiz
+
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# Redireciona /api/* para a função wc (deixa a URL bonita)
+[[redirects]]
+  from = "/api/wc"
+  to = "/.netlify/functions/wc"
+  status = 200

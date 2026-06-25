@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OddsMaster · Copa 2026 (dados ao vivo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --paper:#F2EEE4;--paper2:#EAE5D8;--ink:#161512;--ink2:#56524A;--ink3:#8B867A;
+    --line:#DAD4C5;--line2:#C7C0AE;--card:#FCFBF7;
+    --accent:#0B7A4B;--accent-bright:#16A35F;--accent-soft:#E3F1E8;
+    --gold:#B8862F;--gold-soft:#F5EAD2;
+    --shadow-sm:0 1px 2px rgba(22,21,18,0.04),0 2px 8px rgba(22,21,18,0.03);
+    --shadow-md:0 4px 12px rgba(22,21,18,0.06),0 8px 28px rgba(22,21,18,0.05);
+  }
+  body{font-family:'Archivo',sans-serif;color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;
+    background-color:var(--paper);background-image:radial-gradient(circle,rgba(22,21,18,0.025) 1px,transparent 1px);background-size:22px 22px;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+
+  .nav{position:sticky;top:0;z-index:100;background:rgba(242,238,228,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:0.85rem 1.5rem;}
+  .nav-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;}
+  .logo{display:flex;align-items:center;gap:10px;}
+  .logo-mark{width:36px;height:36px;background:var(--ink);border-radius:9px;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:var(--shadow-sm);}
+  .logo-mark::before{content:'';width:17px;height:17px;border:2.5px solid var(--accent-bright);border-radius:50%;}
+  .logo-mark::after{content:'';position:absolute;width:2.5px;height:26px;background:var(--accent-bright);transform:rotate(45deg);opacity:0.85;}
+  .logo-text{font-size:20px;font-weight:800;letter-spacing:-0.5px;}
+  .logo-text span{color:var(--accent);}
+  .live-tag{font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--accent-soft);color:var(--accent);border:1px solid rgba(11,122,75,0.25);padding:4px 10px;border-radius:20px;font-weight:600;display:flex;align-items:center;gap:6px;}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:#E24B4A;animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+  .wrap{max-width:1080px;margin:0 auto;padding:1.5rem 1.5rem 3rem;}
+  .page-intro h1{font-size:clamp(26px,4vw,38px);font-weight:900;letter-spacing:-0.8px;margin-bottom:0.4rem;}
+  .page-intro h1 span{color:var(--accent);}
+  .page-intro p{font-size:14.5px;color:var(--ink2);max-width:620px;margin-bottom:0.4rem;}
+  .updated{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink3);}
+
+  .tabs{display:flex;gap:8px;margin:1.4rem 0 1.3rem;}
+  .tab{flex:1;background:var(--card);border:1px solid var(--line2);border-radius:11px;padding:10px 8px;cursor:pointer;text-align:center;transition:all 0.18s;font-family:inherit;box-shadow:var(--shadow-sm);font-size:14px;font-weight:700;color:var(--ink);}
+  .tab:hover{border-color:var(--accent);transform:translateY(-1px);}
+  .tab.active{background:var(--ink);border-color:var(--ink);color:var(--paper);}
+
+  /* estados */
+  .state{padding:3rem 1.5rem;text-align:center;}
+  .state .spinner{width:34px;height:34px;border:3px solid var(--line2);border-top-color:var(--accent);border-radius:50%;margin:0 auto 1rem;animation:spin 0.8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .state .msg{font-size:14px;color:var(--ink2);}
+  .state.error{background:#FAE7DC;border:1px solid #E8C4A8;border-radius:14px;color:#8A4B23;}
+  .state.error .msg{color:#8A4B23;}
+  .state.error code{font-family:'JetBrains Mono',monospace;background:rgba(0,0,0,0.06);padding:2px 6px;border-radius:5px;font-size:12px;}
+
+  /* grupos */
+  .groups-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;}
+  @media(max-width:560px){.groups-grid{grid-template-columns:1fr;}}
+  .group-card{background:var(--card);border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm);}
+  .group-head{background:var(--ink);color:var(--paper);padding:9px 14px;display:flex;align-items:center;justify-content:space-between;}
+  .group-head .gname{font-weight:800;font-size:14px;letter-spacing:0.5px;}
+  .group-head .glabel{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:rgba(255,255,255,0.5);}
+  table{width:100%;border-collapse:collapse;}
+  th{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.5px;text-transform:uppercase;color:var(--ink3);font-weight:700;padding:7px 6px;text-align:center;}
+  th.tl{text-align:left;padding-left:12px;}
+  td{padding:8px 6px;font-size:13px;text-align:center;border-top:1px solid var(--line);}
+  td.tl{text-align:left;padding-left:12px;font-weight:600;}
+  tr.q1 td{background:var(--accent-soft);}
+  tr.q3 td{background:rgba(227,241,232,0.45);}
+  .gt-pos{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--ink3);}
+  .gt-logo{width:18px;height:18px;vertical-align:middle;margin-right:7px;border-radius:2px;}
+  .gt-pts{font-family:'JetBrains Mono',monospace;font-weight:700;}
+
+  /* artilharia */
+  .scorers-panel{background:var(--card);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow-sm);overflow:hidden;max-width:560px;}
+  .scorer{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--line);}
+  .scorer:first-child{border-top:none;}
+  .scorer-pos{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--ink3);width:20px;}
+  .scorer-photo{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--paper2);}
+  .scorer-info{flex:1;min-width:0;}
+  .scorer-name{font-size:14px;font-weight:700;}
+  .scorer-team{font-size:11px;color:var(--ink3);font-family:'JetBrains Mono',monospace;}
+  .scorer-goals{font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;color:var(--accent);}
+  .scorer-goals small{font-size:10px;color:var(--ink3);}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:1.2rem;justify-content:center;}
+  .gl-item{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink2);}
+  .gl-dot{width:12px;height:12px;border-radius:4px;}
+
+  .demo-banner{background:var(--gold-soft);border:1px solid #E5D2A8;border-radius:11px;padding:11px 14px;font-size:12.5px;color:#7A5E1E;margin-bottom:1.2rem;line-height:1.5;}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="logo"><div class="logo-mark"></div><span class="logo-text">Odds<span>Master</span></span></div>
+    <div class="live-tag"><span class="live-dot"></span> DADOS AO VIVO</div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="page-intro">
+    <h1>Copa 2026 · <span>ao vivo</span></h1>
+    <p>Tabela e artilharia puxadas em tempo real da API-Football. Atualizam sozinhas conforme os jogos acontecem.</p>
+    <div class="updated" id="updated"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="standings">📊 Tabela</button>
+    <button class="tab" data-tab="scorers">🥇 Artilharia</button>
+    <button class="tab" data-tab="rounds">🏆 Fases</button>
+  </div>
+
+  <div id="content">
+    <div class="state"><div class="spinner"></div><div class="msg">Carregando dados da Copa...</div></div>
+  </div>
+</div>
+
+<script>
+  // Endpoint da nossa função serverless (esconde a chave da API)
+  const API = "/api/wc";
+
+  let activeTab = "standings";
+  const cacheData = {}; // guarda o que já foi buscado nesta sessão
+
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      activeTab = t.dataset.tab;
+      document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+      render();
+    });
+  });
+
+  async function fetchResource(resource) {
+    if (cacheData[resource]) return cacheData[resource];
+    const res = await fetch(`${API}?resource=${resource}`);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.error || `Erro ${res.status}`);
+    }
+    const json = await res.json();
+    cacheData[resource] = json.data;
+    return json.data;
+  }
+
+  function showLoading() {
+    document.getElementById('content').innerHTML =
+      `<div class="state"><div class="spinner"></div><div class="msg">Carregando...</div></div>`;
+  }
+  function showError(msg) {
+    document.getElementById('content').innerHTML =
+      `<div class="state error"><div class="msg"><b>Não consegui carregar os dados.</b><br><br>${msg}<br><br>
+      Verifique se a variável <code>API_FOOTBALL_KEY</code> está configurada no Netlify e se ainda há requisições disponíveis no seu plano.</div></div>`;
+  }
+
+  // ---------- TABELA ----------
+  function renderStandings(data) {
+    // data[0].league.standings = array de grupos (cada grupo é um array de times)
+    const groups = (data[0] && data[0].league && data[0].league.standings) || [];
+    if (!groups.length) {
+      document.getElementById('content').innerHTML =
+        `<div class="state"><div class="msg">Ainda não há tabela disponível para esta fase.</div></div>`;
+      return;
+    }
+    const html = groups.map(group => {
+      const groupName = (group[0] && group[0].group) || "Grupo";
+      const rows = group.map((t, i) => {
+        const cls = i < 2 ? 'q1' : (i === 2 ? 'q3' : '');
+        return `<tr class="${cls}">
+          <td class="gt-pos">${t.rank}</td>
+          <td class="tl"><img class="gt-logo" src="${t.team.logo}" alt="" onerror="this.style.display='none'">${t.team.name}</td>
+          <td>${t.all.played}</td>
+          <td>${t.all.win}</td><td>${t.all.draw}</td><td>${t.all.lose}</td>
+          <td class="gt-pts">${t.points}</td>
+        </tr>`;
+      }).join('');
+      return `<div class="group-card">
+        <div class="group-head"><span class="gname">${groupName.toUpperCase()}</span><span class="glabel">classificação</span></div>
+        <table><thead><tr><th></th><th class="tl">Seleção</th><th>J</th><th>V</th><th>E</th><th>D</th><th>Pts</th></tr></thead><tbody>${rows}</tbody></table>
+      </div>`;
+    }).join('');
+    document.getElementById('content').innerHTML = `
+      <div class="groups-grid">${html}</div>
+      <div class="legend">
+        <div class="gl-item"><span class="gl-dot" style="background:var(--accent-soft);border:1px solid var(--accent)"></span> 1º e 2º — classificados</div>
+        <div class="gl-item"><span class="gl-dot" style="background:rgba(227,241,232,0.6);border:1px solid var(--line2)"></span> 3º — disputa melhor terceiro</div>
+      </div>`;
+  }
+
+  // ---------- ARTILHARIA ----------
+  function renderScorers(data) {
+    const top = data.slice(0, 15);
+    if (!top.length) {
+      document.getElementById('content').innerHTML =
+        `<div class="state"><div class="msg">Artilharia ainda não disponível.</div></div>`;
+      return;
+    }
+    const rows = top.map((p, i) => {
+      const goals = (p.statistics[0] && p.statistics[0].goals.total) || 0;
+      const teamName = (p.statistics[0] && p.statistics[0].team.name) || "";
+      return `<div class="scorer">
+        <span class="scorer-pos">${i + 1}</span>
+        <img class="scorer-photo" src="${p.player.photo}" alt="" onerror="this.style.visibility='hidden'">
+        <div class="scorer-info"><div class="scorer-name">${p.player.name}</div><div class="scorer-team">${teamName}</div></div>
+        <div class="scorer-goals">${goals}<small> gols</small></div>
+      </div>`;
+    }).join('');
+    document.getElementById('content').innerHTML = `<div class="scorers-panel">${rows}</div>`;
+  }
+
+  // ---------- FASES ----------
+  function renderRounds(data) {
+    // data = array de strings: "Group stage", "Round of 32", ...
+    const rounds = data || [];
+    const traduz = {
+      "Group Stage": "Fase de Grupos",
+      "Round of 32": "16-avos de final",
+      "Round of 16": "Oitavas de final",
+      "Quarter-finals": "Quartas de final",
+      "Semi-finals": "Semifinais",
+      "3rd Place Final": "Disputa de 3º lugar",
+      "Final": "Final",
+    };
+    const items = rounds.map((r, i) => {
+      const label = traduz[r] || r;
+      return `<div class="scorer">
+        <span class="scorer-pos">${i + 1}</span>
+        <div class="scorer-info"><div class="scorer-name">${label}</div><div class="scorer-team">${r}</div></div>
+      </div>`;
+    }).join('');
+    document.getElementById('content').innerHTML = `
+      <div class="demo-banner">🏆 Estas são as fases que a API já reconhece. Conforme o torneio avança, as fases de mata-mata aparecem aqui automaticamente — e os jogos de cada fase são montados sozinhos quando os times se conhecem.</div>
+      <div class="scorers-panel">${items}</div>`;
+  }
+
+  async function render() {
+    showLoading();
+    try {
+      const data = await fetchResource(activeTab);
+      if (activeTab === 'standings') renderStandings(data);
+      else if (activeTab === 'scorers') renderScorers(data);
+      else if (activeTab === 'rounds') renderRounds(data);
+      document.getElementById('updated').textContent =
+        "atualizado em " + new Date().toLocaleString('pt-BR');
+    } catch (err) {
+      showError(err.message);
+    }
+  }
+
+  render();
+</script>
+</body>
+</html>
